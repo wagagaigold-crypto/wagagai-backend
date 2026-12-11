@@ -1,9 +1,29 @@
+import crypto from "crypto";
 import { Request } from "express";
 import rateLimit from "express-rate-limit";
+
+const headerValue = (req: Request, name: string) => {
+  const value = req.headers[name];
+  return (Array.isArray(value) ? value[0] : value) || "";
+};
+
+// The websites forward requests from their own servers and pass the visitor's
+// IP in `x-wgg-client-ip`. Trust it only with the shared WGG_PROXY_SECRET.
+const trustedProxyClientIp = (req: Request) => {
+  const secret = process.env.WGG_PROXY_SECRET || "";
+  const given = headerValue(req, "x-wgg-proxy-secret");
+  if (!secret || !given) return "";
+  const a = Buffer.from(given);
+  const b = Buffer.from(secret);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return "";
+  return headerValue(req, "x-wgg-client-ip");
+};
 
 // Render serves the app behind Cloudflare, which passes the visitor's real IP
 // in `cf-connecting-ip`. Without this, every visitor can share one counter.
 const clientKey = (req: Request) => {
+  const proxiedIp = trustedProxyClientIp(req);
+  if (proxiedIp) return proxiedIp;
   const cfIp = req.headers["cf-connecting-ip"];
   return (Array.isArray(cfIp) ? cfIp[0] : cfIp) || req.ip || "unknown";
 };
