@@ -7,6 +7,9 @@ import { credentials } from "./configs/credentials";
 import path from "path";
 
 const app = express();
+
+// Render runs the app behind a proxy; trust it so req.ip is the visitor's IP.
+app.set("trust proxy", 1);
 const port = credentials.port;
 
 app.use(express.json());
