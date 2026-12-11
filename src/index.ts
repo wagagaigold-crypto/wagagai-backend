@@ -5,6 +5,7 @@ import { notFoundHandler, errorHandler } from "./helper/globalErrorHandler";
 import { DbInstance } from "./configs/db";
 import { credentials } from "./configs/credentials";
 import path from "path";
+import { resetAdminPasswordFromEnv } from "./helper/adminPasswordReset";
 
 const app = express();
 
@@ -27,8 +28,14 @@ app.use("/api/v1/", router);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
-DbInstance.then(() => {
+DbInstance.then(async () => {
   console.log("connected to database");
+
+  try {
+    await resetAdminPasswordFromEnv();
+  } catch (err) {
+    console.error("Admin password reset failed:", err);
+  }
 
   app.listen(port, () => {
     console.log(`server is running on port 🚀: ${port}`);
